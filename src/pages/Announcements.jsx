@@ -4,7 +4,7 @@ import { supabase } from '../supabaseClient'
 import { timeAgo } from '../lib/time'
 import { postAnnouncement, sendPersonalNotification } from '../lib/notifications'
 import UsernameSearchInput from '../components/UsernameSearchInput'
-import { EventContent } from './Event'
+import { EventContent } from './event'
 
 export default function Announcements() {
   const { profile } = useAuth()

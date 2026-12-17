@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import { useTranslation } from '../lib/useTranslation'
-import { PENDING_REFERRAL_STORAGE_KEY } from '../lib/missions'
+import { PENDING_REFERRAL_STORAGE_KEY } from '../lib/Missions'
 import { calculateAge } from '../lib/age'
 
 export default function Register() {

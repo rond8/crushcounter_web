@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { getMyMissions, claimMission } from '../lib/missions'
+import { getMyMissions, claimMission } from '../lib/Missions'
 import EngagementProgress from '../components/EngagementProgress'
 import { recordEngagementEvent } from '../lib/gamification'
 

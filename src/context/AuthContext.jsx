@@ -5,7 +5,7 @@ import { claimDailyCoins } from '../lib/game'
 import { checkNewAdmirers } from '../lib/crush'
 import { getUnreadNotificationCount, setupPhoneNotifications } from '../lib/notifications'
 import { maybeShowLaunchAd, preloadLaunchAd } from '../lib/ads'
-import { claimReferral, PENDING_REFERRAL_STORAGE_KEY } from '../lib/missions'
+import { claimReferral, PENDING_REFERRAL_STORAGE_KEY } from '../lib/Missions'
 import { recordEngagementEvent } from '../lib/gamification'
 import { getMyFlagScore } from '../lib/flags'
 

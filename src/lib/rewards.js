@@ -1,7 +1,5 @@
 import { supabase } from '../supabaseClient'
-import { showSsvRewardedAd } from './ads'
 
-export const AD_REWARD_DIAMONDS = 5
 export const AD_DAILY_LIMIT = 15
 export const AD_COOLDOWN_SECONDS = 30
 export const MIN_PAYOUT_DIAMONDS = 5000
@@ -77,68 +75,10 @@ export function getPayoutDiamondsForBalance(balance) {
   return Math.floor(Math.max(0, balance) / DIAMOND_BLOCK) * DIAMOND_BLOCK
 }
 
-export async function watchRewardAd(userId) {
-  if (!userId) throw new Error('Sign in to earn Reward Diamonds.')
-
-  const deviceId = getRewardDeviceId()
-  const reference = globalThis.crypto?.randomUUID?.() ||
-    `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`
-
-  const customData = JSON.stringify({
-    v: 1,
-    user_id: userId,
-    device_id: deviceId,
-    ref: reference,
-  })
-
-  await showSsvRewardedAd({ userId, customData })
-  return { deviceId, reference }
-}
-
-/**
- * Google's SSV callback is server-to-server, so the credit can land a few
- * seconds after the rewarded video closes. Poll only the server-owned view;
- * never credit optimistically on the client.
- */
-export async function waitForAdCredit({
-  previousAdsUsed,
-  attempts = 20,
-  intervalMs = 2000,
-} = {}) {
-  let latest = null
-
-  for (let attempt = 0; attempt < attempts; attempt += 1) {
-    if (attempt > 0) {
-      await new Promise((resolve) => setTimeout(resolve, intervalMs))
-    }
-
-    latest = await getRewardsDashboard()
-    if (!Number.isFinite(previousAdsUsed) || latest.adsUsedToday > previousAdsUsed) {
-      return { confirmed: true, dashboard: latest }
-    }
-  }
-
-  return { confirmed: false, dashboard: latest ?? (await getRewardsDashboard()) }
-}
-
 export async function claimDailyCheckin() {
   const { data, error } = await supabase.rpc('claim_daily_checkin')
   if (error) throw error
   return data || null
-}
-
-async function functionErrorMessage(error) {
-  let message = error?.message || 'Could not complete the request.'
-  const response = error?.context
-  if (response && typeof response.json === 'function') {
-    try {
-      const body = await response.json()
-      if (body?.error) message = body.error
-    } catch {
-      // Keep the SDK's message when the response is not JSON.
-    }
-  }
-  return message
 }
 
 export async function requestPayout({
@@ -148,19 +88,16 @@ export async function requestPayout({
   accountNumber,
   ageConfirmed,
 }) {
-  const { data, error } = await supabase.functions.invoke('request-payout', {
-    body: {
-      diamonds,
-      method,
-      account_name: accountName.trim(),
-      account_number: accountNumber.trim(),
-      age_confirmed: ageConfirmed === true,
-    },
+  const { data, error } = await supabase.rpc('create_payout_request', {
+    p_diamonds: diamonds,
+    p_method: method,
+    p_account_name: accountName.trim(),
+    p_account_number: accountNumber.trim(),
+    p_age_confirmed: ageConfirmed === true,
   })
 
-  if (error) throw new Error(await functionErrorMessage(error))
-  if (!data?.ok) throw new Error(data?.error || 'Could not create the cash-out request.')
-  return data.payout
+  if (error) throw new Error(error.message || 'Could not create the cash-out request.')
+  return data
 }
 
 export async function getPayoutHistory(limit = 25) {

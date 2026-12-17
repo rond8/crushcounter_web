@@ -2,8 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import {
-  AD_DAILY_LIMIT,
-  AD_REWARD_DIAMONDS,
   CHECKIN_REWARDS,
   MIN_PAYOUT_DIAMONDS,
   MIN_PAYOUT_PHP,
@@ -16,15 +14,9 @@ import {
   getRewardsDashboard,
   maskAccountNumber,
   requestPayout,
-  waitForAdCredit,
-  watchRewardAd,
 } from '../lib/rewards'
 
-const METHODS = [
-  { value: 'GCash', label: 'GCash', hint: 'Mobile wallet' },
-  { value: 'Maya', label: 'Maya', hint: 'Mobile wallet' },
-  { value: 'Bank', label: 'Bank Transfer', hint: 'InstaPay / PESONet' },
-]
+const METHODS = [{ value: 'Maya', label: 'Maya', hint: 'Mobile wallet' }]
 
 const STATUS_STYLES = {
   pending: 'border-amber-400/30 bg-amber-400/10 text-amber-300',
@@ -45,16 +37,6 @@ function DiamondIcon({ className = 'h-5 w-5' }) {
     <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path d="M6.2 3.5h11.6L22 9l-10 11.5L2 9l4.2-5.5Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
       <path d="M2.4 9h19.2M8.2 3.8 12 20.2 15.8 3.8M6.2 3.6 9 9m8.8-5.4L15 9" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" opacity=".7" />
-    </svg>
-  )
-}
-
-function AdIcon() {
-  return (
-    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect x="3" y="5" width="18" height="13" rx="2.5" stroke="currentColor" strokeWidth="1.7" />
-      <path d="m10 9 5 2.5-5 2.5V9Z" fill="currentColor" />
-      <path d="M8 21h8" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
   )
 }
@@ -103,13 +85,6 @@ function Spinner({ className = 'h-4 w-4' }) {
   )
 }
 
-function formatCooldown(seconds) {
-  const safe = Math.max(0, Number(seconds) || 0)
-  const minutes = Math.floor(safe / 60)
-  const remainder = safe % 60
-  return `${minutes}:${String(remainder).padStart(2, '0')}`
-}
-
 export default function Rewards() {
   const { user } = useAuth()
   const [dashboard, setDashboard] = useState(null)
@@ -118,12 +93,10 @@ export default function Rewards() {
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState(null)
-  const [watching, setWatching] = useState(false)
   const [claiming, setClaiming] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [cooldown, setCooldown] = useState(0)
 
-  const [method, setMethod] = useState('GCash')
+  const [method, setMethod] = useState('Maya')
   const [accountName, setAccountName] = useState('')
   const [accountNumber, setAccountNumber] = useState('')
   const [consent, setConsent] = useState(false)
@@ -142,7 +115,6 @@ export default function Rewards() {
         ])
         setDashboard(nextDashboard)
         setHistory(nextHistory)
-        setCooldown(nextDashboard.cooldownSeconds)
         setError('')
       } catch (err) {
         console.error('Could not load Reward Diamonds:', err)
@@ -158,15 +130,7 @@ export default function Rewards() {
     loadRewards()
   }, [loadRewards])
 
-  useEffect(() => {
-    if (cooldown <= 0) return undefined
-    const timer = setTimeout(() => setCooldown((value) => Math.max(0, value - 1)), 1000)
-    return () => clearTimeout(timer)
-  }, [cooldown])
-
   const balance = dashboard?.rewardDiamonds ?? 0
-  const adsRemaining = dashboard?.adsRemaining ?? AD_DAILY_LIMIT
-  const dailyLimit = dashboard?.adDailyLimit ?? AD_DAILY_LIMIT
   const pendingPayout = Boolean(dashboard?.pendingPayoutId)
 
   const progress = Math.min(100, (balance / MIN_PAYOUT_DIAMONDS) * 100)
@@ -183,10 +147,7 @@ export default function Rewards() {
   const checkinStreak = dashboard?.checkinStreak ?? 0
 
   const walletDigits = accountNumber.replace(/[^\d]/g, '')
-  const walletNumberValid =
-    method === 'Bank'
-      ? accountNumber.trim().length >= 6
-      : /^(09\d{9}|639\d{9})$/.test(walletDigits)
+  const walletNumberValid = /^(09\d{9}|639\d{9})$/.test(walletDigits)
   const accountNameValid = accountName.trim().length >= 2
   const formValid =
     canCashOut &&
@@ -204,56 +165,6 @@ export default function Rewards() {
     setRefreshing(true)
     await loadRewards({ silent: true })
     setRefreshing(false)
-  }
-
-  async function handleWatchAd() {
-    if (!user?.id || watching || cooldown > 0 || adsRemaining <= 0) return
-
-    setWatching(true)
-    setError('')
-    setNotice({ type: 'info', text: 'Ad finished. Waiting for Google to verify the view…' })
-
-    try {
-      const previousAdsUsed = dashboard?.adsUsedToday ?? 0
-      await watchRewardAd(user.id)
-
-      setNotice({
-        type: 'info',
-        text: 'Google is confirming the rewarded view. This usually takes a few seconds.',
-      })
-
-      let confirmed = false
-      let latest = null
-      try {
-        const result = await waitForAdCredit({ previousAdsUsed })
-        confirmed = result.confirmed
-        latest = result.dashboard
-      } catch (pollError) {
-        console.warn('Could not poll for the SSV credit:', pollError)
-      }
-
-      if (latest) {
-        setDashboard(latest)
-        setCooldown(latest.cooldownSeconds)
-      }
-
-      setNotice(
-        confirmed
-          ? {
-              type: 'success',
-              text: `Verified by Google. +${AD_REWARD_DIAMONDS} Reward Diamonds added.`,
-            }
-          : {
-              type: 'warning',
-              text: 'The reward is still pending Google verification. Tap Refresh in a moment.',
-            },
-      )
-    } catch (err) {
-      setNotice(null)
-      setError(err.message || 'The ad could not be completed. No reward was given.')
-    } finally {
-      setWatching(false)
-    }
   }
 
   async function handleCheckin() {
@@ -353,7 +264,7 @@ export default function Rewards() {
               </p>
             </div>
             <p className="mt-2 text-sm font-semibold text-slate-300">
-              Exact value:{' '}
+              Cash-out value:{' '}
               <span className="text-lg font-black text-emerald-300">
                 {formatPhp(dashboard?.phpEquivalent ?? balance / 100)}
               </span>
@@ -444,62 +355,6 @@ export default function Rewards() {
 
       <div className="grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
         <div className="space-y-4">
-          {/* Earn with ads */}
-          <SectionCard>
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-cyan-400/10 text-cyan-300">
-                  <AdIcon />
-                </span>
-                <div>
-                  <h2 className="text-base font-black text-white">Watch a rewarded ad</h2>
-                  <p className="text-xs text-slate-400">Server-verified by Google AdMob SSV.</p>
-                </div>
-              </div>
-              <span className="rounded-full border border-cyan-300/20 bg-cyan-400/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-cyan-200">
-                +{AD_REWARD_DIAMONDS} each
-              </span>
-            </div>
-
-            <div className="mt-4 flex items-center justify-between rounded-xl border border-white/10 bg-black/20 px-3 py-2.5">
-              <span className="text-xs font-semibold text-slate-300">Daily limit</span>
-              <span className="font-mono text-sm font-black text-white">
-                {adsRemaining}/{dailyLimit} left today
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleWatchAd}
-              disabled={watching || cooldown > 0 || adsRemaining <= 0}
-              className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-fuchsia-500 px-4 py-3.5 text-sm font-black text-[#100715] shadow-[0_0_28px_rgba(34,211,238,0.2)] transition hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-55"
-            >
-              {watching ? (
-                <>
-                  <Spinner />
-                  Waiting for Google…
-                </>
-              ) : cooldown > 0 ? (
-                <>
-                  <DiamondIcon className="h-4 w-4" />
-                  Cooldown {formatCooldown(cooldown)}
-                </>
-              ) : adsRemaining <= 0 ? (
-                'Daily ad limit reached'
-              ) : (
-                <>
-                  <AdIcon />
-                  Watch Ad (+{AD_REWARD_DIAMONDS} Diamonds)
-                </>
-              )}
-            </button>
-
-            <p className="mt-3 text-[11px] leading-relaxed text-slate-400">
-              Rewards are credited only after Google’s signed server callback. The app never
-              guesses or grants a balance from the client.
-            </p>
-          </SectionCard>
-
           {/* Daily check-in */}
           <SectionCard>
             <div className="flex items-start justify-between gap-3">
@@ -572,7 +427,7 @@ export default function Rewards() {
               <h2 className="text-base font-black text-white">Cash out Reward Diamonds</h2>
               <p className="text-xs text-slate-400">
                 {canCashOut
-                  ? 'Processed manually in 3–7 business days.'
+                  ? 'Maya only. Processed manually in 3–7 business days.'
                   : `Unlocks at ${formatDiamonds(MIN_PAYOUT_DIAMONDS)} Diamonds.`}
               </p>
             </div>
@@ -592,8 +447,8 @@ export default function Rewards() {
               <p className="font-bold text-white">Cash-out is locked</p>
               <p className="mt-1 text-xs leading-relaxed text-slate-400">
                 You need {formatDiamonds(remainingToMinimum)} more Reward Diamonds to reach the
-                {` ${formatPhp(MIN_PAYOUT_PHP)} `}minimum. Keep watching verified ads and checking
-                in — this balance cannot be bought.
+                {` ${formatPhp(MIN_PAYOUT_PHP)} `}minimum. Keep checking in daily. This balance
+                cannot be bought.
               </p>
             </div>
           ) : null}
@@ -613,7 +468,7 @@ export default function Rewards() {
                 <span className="mb-2 block text-[11px] font-black uppercase tracking-wider text-slate-300">
                   Cash-out method
                 </span>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 gap-2">
                   {METHODS.map((option) => (
                     <button
                       key={option.value}
@@ -652,23 +507,21 @@ export default function Rewards() {
 
               <label className="block">
                 <span className="mb-1.5 block text-[11px] font-black uppercase tracking-wider text-slate-300">
-                  {method === 'Bank' ? 'Account number' : 'Mobile number'}
+                  Maya mobile number
                 </span>
                 <input
                   type="text"
                   value={accountNumber}
                   onChange={(event) => setAccountNumber(event.target.value)}
-                  inputMode={method === 'Bank' ? 'text' : 'tel'}
-                  autoComplete={method === 'Bank' ? 'off' : 'tel'}
-                  placeholder={method === 'Bank' ? 'Bank account number' : '09XXXXXXXXX'}
+                  inputMode="tel"
+                  autoComplete="tel"
+                  placeholder="09XXXXXXXXX"
                   maxLength={64}
                   className="w-full rounded-xl border border-white/15 bg-black/30 px-3.5 py-3 text-sm text-white placeholder:text-slate-500 focus:border-fuchsia-300/60 focus:outline-none focus:ring-2 focus:ring-fuchsia-400/20"
                 />
                 {accountNumber && !walletNumberValid ? (
                   <span className="mt-1.5 block text-[11px] font-semibold text-amber-300">
-                    {method === 'Bank'
-                      ? 'Enter at least 6 characters for the bank account number.'
-                      : 'Use a PH mobile number like 09XXXXXXXXX or +63 9XXXXXXXXX.'}
+                    Use a PH mobile number like 09XXXXXXXXX or +63 9XXXXXXXXX.
                   </span>
                 ) : null}
               </label>
@@ -731,7 +584,7 @@ export default function Rewards() {
           </form>
 
           <p className="mt-3 text-[10px] leading-relaxed text-slate-500">
-            Payouts are reviewed manually. Reward Diamonds are not paid currency, cannot be
+            Payouts are reviewed manually and limited by a monthly budget. Reward Diamonds are not paid currency, cannot be
             purchased or transferred, and have no cash value until a request is approved.
           </p>
         </SectionCard>

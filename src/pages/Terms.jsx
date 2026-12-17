@@ -48,32 +48,27 @@ export default function Terms() {
         <Section title="2. Earning Reward Diamonds">
           <p>Reward Diamonds may be earned only through server-verified activities:</p>
           <ul className="list-inside list-disc space-y-1">
-            <li>
-              watching a complete rewarded video whose Google AdMob server-side verification
-              callback is valid (+5 Reward Diamonds per verified view);
-            </li>
-            <li>the deterministic 7-day daily check-in (fixed rewards, no random prizes); and</li>
-            <li>referral milestones processed by trusted server code.</li>
+            <li>the deterministic 7-day daily check-in (fixed rewards, no random prizes).</li>
           </ul>
           <p>
-            Rewarded ads are limited to 15 verified views per user/device per day, with a
-            30-second cooldown between rewards. Attempts to spoof, replay, automate, or
-            otherwise manipulate ad verification will not be credited and may result in
-            account restrictions.
+            Watching ads does not earn Reward Diamonds. Using duplicate or automated accounts to
+            collect Diamonds may result in account restrictions.
           </p>
         </Section>
 
         <Section title="3. Cash-out eligibility">
           <p>
             You must be at least 18 years old to request a cash-out, and you must have a
-            valid GCash, Maya, or Philippine bank account in your own name. By submitting a
+            valid Maya account in your own name. By submitting a
             request you confirm that you meet these requirements and that the account details
             you provide are accurate.
           </p>
           <p>
             The fixed conversion rate is 1,000 Reward Diamonds = ₱10.00. The minimum cash-out
             is 5,000 Reward Diamonds (₱50.00), requested in whole 1,000-Diamond blocks. One
-            cash-out request may be open at a time.
+            cash-out request may be open at a time. Cash-outs are limited to a monthly budget
+            set by the Service Provider. When it is used up, new requests are declined and your
+            Diamonds stay in your wallet.
           </p>
         </Section>
 

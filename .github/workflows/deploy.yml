@@ -33,8 +33,8 @@ jobs:
       - name: Build with Vite
         run: npm run build
         env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://ifhtaieggnvoaeuecuxd.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlmaHRhaWVnZ252b2FldWVjdXhkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQxOTE4NzYsImV4cCI6MjA5OTc2Nzg3Nn0.wtWK_nx-brq7bKwY8pgE6QPEtYNQTm-7NpSONdfxg3E' }}
 
       - name: Add SPA fallback for page refreshes
         run: cp dist/index.html dist/404.html

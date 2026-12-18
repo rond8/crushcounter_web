@@ -142,3 +142,14 @@ export function maskAccountNumber(value) {
   if (text.length <= 4) return text
   return `${'•'.repeat(Math.min(8, text.length - 4))}${text.slice(-4)}`
 }
+
+export async function getRewardStatus() {
+  const { data, error } = await supabase.rpc('get_reward_status')
+  if (error) throw error
+  return data
+}
+
+export async function setRewardsPaused(paused) {
+  const { error } = await supabase.rpc('set_rewards_paused', { p_paused: paused })
+  if (error) throw error
+}

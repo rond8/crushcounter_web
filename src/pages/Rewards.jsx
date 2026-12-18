@@ -11,6 +11,7 @@ import {
   formatPhp,
   getPayoutDiamondsForBalance,
   getPayoutHistory,
+  getRewardStatus,
   getRewardsDashboard,
   maskAccountNumber,
   requestPayout,
@@ -94,6 +95,7 @@ export default function Rewards() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState(null)
   const [claiming, setClaiming] = useState(false)
+  const [status, setStatus] = useState(null)
   const [submitting, setSubmitting] = useState(false)
 
   const [method, setMethod] = useState('Maya')
@@ -109,10 +111,12 @@ export default function Rewards() {
       }
       if (!silent) setLoading(true)
       try {
-        const [nextDashboard, nextHistory] = await Promise.all([
+        const [nextDashboard, nextHistory, nextStatus] = await Promise.all([
           getRewardsDashboard(),
           getPayoutHistory(),
+          getRewardStatus(),
         ])
+        setStatus(nextStatus)
         setDashboard(nextDashboard)
         setHistory(nextHistory)
         setError('')
@@ -130,6 +134,16 @@ export default function Rewards() {
     loadRewards()
   }, [loadRewards])
 
+  useEffect(() => {
+    const onActive = (event) =>
+      setStatus((current) => current && { ...current, active_seconds: event.detail })
+    window.addEventListener('reward-active', onActive)
+    return () => window.removeEventListener('reward-active', onActive)
+  }, [])
+
+  const paused = status?.paused ?? true
+  const waitSeconds = Math.max(0, (status?.required_seconds ?? 180) - (status?.active_seconds ?? 0))
+  const waitLabel = `${Math.floor(waitSeconds / 60)}:${String(waitSeconds % 60).padStart(2, '0')}`
   const balance = dashboard?.rewardDiamonds ?? 0
   const pendingPayout = Boolean(dashboard?.pendingPayoutId)
 
@@ -137,7 +151,7 @@ export default function Rewards() {
   const remainingToMinimum = Math.max(0, MIN_PAYOUT_DIAMONDS - balance)
   const payoutDiamonds = getPayoutDiamondsForBalance(balance)
   const payoutPhp = payoutDiamonds / 100
-  const canCashOut = payoutDiamonds >= MIN_PAYOUT_DIAMONDS && !pendingPayout
+  const canCashOut = !paused && payoutDiamonds >= MIN_PAYOUT_DIAMONDS && !pendingPayout
 
   const checkinRewards =
     dashboard?.checkinRewards?.length === 7 ? dashboard.checkinRewards : CHECKIN_REWARDS
@@ -168,7 +182,7 @@ export default function Rewards() {
   }
 
   async function handleCheckin() {
-    if (claiming || checkinClaimed) return
+    if (claiming || checkinClaimed || paused || waitSeconds > 0) return
     setClaiming(true)
     setError('')
 
@@ -328,6 +342,12 @@ export default function Rewards() {
         </div>
       </section>
 
+      {status && paused ? (
+        <div role="status" className="rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm font-semibold text-amber-200">
+          Rewards are paused for now. Check-in and cash-out will return later. Your Diamonds are kept.
+        </div>
+      ) : null}
+
       {error ? (
         <div
           role="alert"
@@ -403,7 +423,7 @@ export default function Rewards() {
             <button
               type="button"
               onClick={handleCheckin}
-              disabled={claiming || checkinClaimed}
+              disabled={claiming || checkinClaimed || paused || waitSeconds > 0}
               className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-300/30 bg-emerald-400/10 px-4 py-3 text-sm font-black text-emerald-200 transition hover:bg-emerald-400/15 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {claiming ? (
@@ -411,8 +431,12 @@ export default function Rewards() {
                   <Spinner />
                   Claiming…
                 </>
+              ) : paused ? (
+                'Rewards are paused'
               ) : checkinClaimed ? (
                 'Checked in today — come back tomorrow'
+              ) : waitSeconds > 0 ? (
+                `Stay in the app ${waitLabel} more to check in`
               ) : (
                 <>Claim Day {checkinDay} (+{checkinAmount} Diamonds)</>
               )}
@@ -442,7 +466,7 @@ export default function Rewards() {
             </span>
           </div>
 
-          {!canCashOut ? (
+          {!paused && !canCashOut ? (
             <div className="mt-4 rounded-xl border border-white/10 bg-black/20 p-4 text-sm text-slate-300">
               <p className="font-bold text-white">Cash-out is locked</p>
               <p className="mt-1 text-xs leading-relaxed text-slate-400">

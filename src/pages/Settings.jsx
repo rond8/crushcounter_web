@@ -6,6 +6,7 @@ import { useTranslation } from '../lib/useTranslation'
 import { SUPPORTED_LANGUAGES } from '../lib/translations'
 import { updatePassword, deleteMyAccount } from '../lib/account'
 import { getAdsLive, setAdsLive } from '../lib/ads'
+import RewardsAdminToggle from '../components/RewardsAdminToggle'
 import { setupPhoneNotifications } from '../lib/notifications'
 
 export default function Settings() {
@@ -275,6 +276,8 @@ export default function Settings() {
               </div>
               <span className="text-heart-purple text-xl">→</span>
             </Link>
+
+            <RewardsAdminToggle />
 
             <div className="card p-5 space-y-4 bg-heart-purple/5 border-heart-purple/20">
               <div className="flex items-center justify-between">

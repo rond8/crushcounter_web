@@ -72,6 +72,7 @@ import ConfirmEmail from './pages/ConfirmEmail'
 import ResetPassword from './pages/ResetPassword'
 import AdminAdmirers from './pages/AdminAdmirers'
 import AdminSlides from './pages/AdminSlides'
+import RewardHeartbeat from './components/RewardHeartbeat'
 import LoadingScreen from './components/LoadingScreen'
 import IntroTour from './components/IntroTour'
 import { AnimatedPage } from './components/motion'
@@ -171,6 +172,7 @@ export default function App() {
     <div className="min-h-screen lg:flex">
       {isOnline && <IntroTour />}
       <FloatingHearts />
+      {isOnline && <RewardHeartbeat />}
       <PullToRefresh />
       {isOnline && <BannerAd />}
       {isOnline && <Notifications />}

@@ -48,7 +48,7 @@ export default function Terms() {
         <Section title="2. Earning Reward Diamonds">
           <p>Reward Diamonds may be earned only through server-verified activities:</p>
           <ul className="list-inside list-disc space-y-1">
-            <li>the deterministic 7-day daily check-in (fixed rewards, no random prizes).</li>
+            <li>the deterministic 7-day daily check-in (fixed rewards, no random prizes), available after 3 minutes in the app that day.</li>
           </ul>
           <p>
             Watching ads does not earn Reward Diamonds. Using duplicate or automated accounts to
